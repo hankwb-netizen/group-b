@@ -43,7 +43,7 @@ shares this game's road generator and physics; it is not in this repo.)
 | Surfaces | `SURF` (gravel, asphalt, snow, mud): grip, turn, power, top-speed multipliers and palette |
 | Cars | `CARS` (index order), `ORDER` (order shown in the picker), `drawCar` (parametric top-down renderer) |
 | Track generation | `gen0` (seeded clothoid-like curvature, hairpin/90-degree events, scenery, patches), `ok` (no self-overlap), `gen` (retries up to 80 seeds) |
-| Stages and rallies | `RALLIES` (6 rally definitions), `stg(r,i)` builds stage `i` of rally `r`, `BENCH` (benchmark stage) |
+| Stages and rallies | `RALLIES` (7 rally definitions; new ones are appended so best-time and ghost keys stay put), `stg(r,i)` builds stage `i` of rally `r`, `BENCH` (benchmark stage) |
 | Game flow | `home`, `carSel`, `rallySel`, `stageSel`, `champMenu`, `stageObj` (stage + weather roll), `startStage`, `results`, `champRes`, `benchRes`, `service`/`svc`, `quitTap` (MENU button), `ACT` (button dispatch table, every UI button maps to an `ACT` entry via `data-a`) |
 | Physics | `update(dt)` ("Model A", the only handling model) |
 | Rendering | `draw`, `drawObj`/`drawX` (scenery), `night`, `duskFx`, `morningFx`, `wxFx`, `frostFx`, `gantry`, `bandAt` |
@@ -61,7 +61,7 @@ within 70 units of an earlier part of themselves (`ok`), hairpins and tight bend
 (default .2, snow on snow rallies), `hp` hairpin chance, `sq` 90-degree chance, `ks` curvature scale, `ww` road
 width scale, `pal` palette overrides, `dust` dust amount, `mist` AI mistake multiplier. Environment switches:
 `forest`, `dense`, `cabin`, `vill`, `vroof`, `rock`, `rail`, `sh`, `sav`, `acacia`, `huts`, `olive`, `wall`,
-`wild`. Road patches: `ice`, `loose`, `flood`
+`wild`, `euc` (eucalyptus replaces most forest trees, same rng calls), `crowd` (reacting spectator groups, own rng). Road patches: `ice`, `loose`, `flood`
 (`frost` is not a patch, only the frosted look of Monte Carlo's verges and scenery).
 `bare` removes all scenery (benchmark). `fl` is the flavour text shown in the picker.
 
@@ -70,8 +70,12 @@ width scale, `pal` palette overrides, `dust` dust amount, `mist` AI mistake mult
 heavy drag and spray when wet). Colours of kind 3 are derived from the road colour so it blends in. The HUD
 shows an ICE / LOOSE / WATER / WASH warning shortly before a patch.
 
-**Scenery** is `trk.sc`, a list of `{x,y,t,s,a,c}`. Types 11-16 were added later: olive tree, stone wall, (13, the sea,
-was removed), zebra, giraffe, antelope. Types `>=13` never collide; walls and olives collide with a small radius. Dense rallies
+**Scenery** is `trk.sc`, a list of `{x,y,t,s,a,c}`. Types 11-18 were added later: olive tree, stone wall, (13, the sea,
+was removed), zebra, giraffe, antelope, 17 eucalyptus (cached in `CR`, collides like a narrow tree), 18 crowd group
+(Portugal: `n` people, `c` side of the road, `v` look seed; drawn by `crowd()`, not cached, never collides; people
+step back and jump as the car nears, umbrellas in rain, camera flashes at night via `FLS`/`flashes()` after the night
+mask). Type 4 is the older static spectator cluster used on every rally. Types `>=13` other than 17 never collide;
+walls and olives collide with a small radius. Dense rallies
 (Sweden, Finland) have about 12,000 objects; Greece about 1,500.
 
 **Performance (matters on phones).** Cacheable scenery types (`CR`) are pre-drawn once into small offscreen
@@ -94,7 +98,7 @@ removed because it felt wrong; do not reintroduce it. Jumps were removed on requ
 between stages with 30 repair points (`DC` costs per point); full repair between championship events.
 
 **Modes.** `rally` (pick a rally, 5 stages, standings after each; deliberately never saved, quitting loses it),
-`tt` (time trial with one ghost replay per stage, from the best run in any car), `champ` (6 rallies in sequence,
+`tt` (time trial with one ghost replay per stage, from the best run in any car), `champ` (every rally in `RALLIES` in sequence, 7 now; end-of-season checks use `RALLIES.length`,
 F1-style points `PTS`, saved at every stage start and after every stage), `bench` (see below).
 
 **Championship flow and quitting.** CHAMPIONSHIP opens the season menu first: CONTINUE shows the rally, stage and
