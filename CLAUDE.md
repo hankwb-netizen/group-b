@@ -14,7 +14,9 @@ shares this game's road generator and physics; it is not in this repo.)
   (Audace Quattro S1 E2, Delta Corsa S4, Pelias 205 T16, Ferro RS200, Lauro Rally 037, Marlow Metro 6R4,
   Orion Manta 400). Liveries copy colours and stripe layout only: no sponsor logos, lettering, numbers or
   brand marks. Keep it that way, especially for any store listing.
-- Keep it 8-bit in feel: flat shapes, no gradients on game art, retro font for UI.
+- Keep it 8-bit in feel: flat shapes, no gradients on game art, retro font for UI. Keep UI text at 8 px or more (7 px was
+  too small on phones).
+- Held keys and touches are released on `blur` and `visibilitychange` (`relAll`), so steering can't stick.
 
 ## Running and testing
 
@@ -75,7 +77,10 @@ was removed), zebra, giraffe, antelope. Types `>=13` never collide; walls and ol
 **Performance (matters on phones).** Cacheable scenery types (`CR`) are pre-drawn once into small offscreen
 sprites (`SPR`, key = type|scale|variant, cleared by `buildGrid` on every `setStage`) and stamped with
 `drawImage`. A spatial grid (`buildGrid`/`nearIdx`, 64-unit cells) means the draw loop and the collision check
-only visit objects near the screen/car. Order of drawing is preserved by sorting indices. Anything that draws
+only visit objects near the screen/car. Order of drawing is preserved by sorting indices
+(`nearIdx` fills a reused `Int32Array`, `trk.nb`, and sorts it natively; its result is only valid until the next call).
+Monte Carlo's frost (`frostFx`) is drawn once into 72-unit tiles (`FROST`, LRU of 48, cleared by `buildGrid`) and
+stamped; it used to cost about 5 ms a frame. Anything that draws
 differently per frame (animals, rotating buildings, walls) is not cached. If you add scenery that is
 drawn in `drawObj`, decide deliberately whether it joins `CR`.
 
@@ -116,7 +121,7 @@ your position. Use it to calibrate: a perfect run should land roughly between 1s
 
 **Achievements.** Six so far: win a rally, win the championship, win every rally in a championship (`ch.rw`),
 win every stage of every rally in a championship (`ch.sw`), win a championship with every car (`AC.cc`), finish
-a stage without damage (`dm0` is damage at stage start). Hooks are in `results`, `champRes`.
+a stage without damage (`dm0` is damage at stage start; not on the benchmark). Hooks are in `results`, `champRes`.
 
 **Persistence (`localStorage`).** `gbr5` best times (`rally*5+stage`), `gbrg5<k>` ghosts, `gbrch` saved season (phase `start`, `run` or `svc`),
 `gbrbench` best benchmark time, `gbrd` difficulty, `gbra` achievements. `gbr2`/`gbrg2` are legacy (no longer read or written). Always wrap

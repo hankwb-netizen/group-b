@@ -28,4 +28,5 @@ A.next();A.rally(1);run(300);T.quitTap();T.quitTap();ok(T.state==='menu'&&H.ui()
 ok(save()===null,'rally progress is not saved');
 // time trial: one tap arms, two quit
 A.mode('tt');A.next();A.rally(0);A.stage(0);run(300);T.quitTap();ok(T.state==='run','time trial: one tap does not quit');T.quitTap();ok(T.state==='menu','time trial: two taps quit');
+run(100);T.keys.arrowleft=1;T.relAll();ok(!T.keys.arrowleft,'losing focus releases held keys');
 process.exit(fails?1:0);

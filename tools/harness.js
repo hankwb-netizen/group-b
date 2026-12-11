@@ -13,7 +13,7 @@ function stubs(){
   global.performance={now:()=>1234};
 }
 const EXPORTS=`
-;globalThis.__t={G,ACT,quitTap,startStage,update,draw,carSel,night,drawCar,CARS,ORDER,RALLIES,RIV,BENCH,rivT,results,champRes,benchRes,unlock,achScreen,resetDmg,home,pos0,
+;globalThis.__t={G,ACT,quitTap,relAll,nearIdx,startStage,update,draw,carSel,night,drawCar,CARS,ORDER,RALLIES,RIV,BENCH,rivT,results,champRes,benchRes,unlock,achScreen,resetDmg,home,pos0,
 get car(){return car},get state(){return state},set state(v){state=v},setState(v){state=v},keys,get t(){return t},setT(v){t=v},setC(c){C=c},get idx(){return idx},setIdx(v){idx=v},
 get trk(){return trk},get ST(){return ST},setST(v){ST=v},dmg,get AC(){return AC},get diff(){return diff},setDiff(v){diff=v}};`;
 function load(file){
