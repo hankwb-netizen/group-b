@@ -4,7 +4,7 @@ const H=require('./harness'),T=H.load(),ctxp=H.ctxp;
 let fails=0;const okk=(c,m)=>{if(!c){fails++;console.log('FAIL',m)}};
 okk(T.CARS.length===7,'7 cars');okk(T.ORDER.length===7&&new Set(T.ORDER).size===7,'order covers all cars');
 console.log(T.ORDER.map(i=>T.CARS[i].n).join(' | '));
-for(let i=0;i<7;i++){const m=T.CARS[i];for(const f of['bw','bl','tp','ww','wt','g','c','s','wc','top','acc','grip','turn','note'])okk(m[f]!==undefined,m.n+' missing '+f);
+for(let i=0;i<7;i++){const m=T.CARS[i];for(const f of['bw','bl','lk','top','acc','grip','turn','note'])okk(m[f]!==undefined,m.n+' missing '+f);if(m.lk)for(const f of['pr','yf','yr','L','c','hx','liv','top'])okk(m.lk[f]!==undefined,m.n+' look missing '+f);
  T.drawCar(ctxp,0,0,-Math.PI/2,m,0,1,0);T.drawCar(ctxp,0,0,1,m,1,.5,.3)}
 for(let i=0;i<7;i++){T.G.car=i;T.carSel();okk((H.ui().match(/class="ct/g)||[]).length===7,'7 tiles for car '+i);okk(H.ui().includes('data-a="car" data-v="'+i+'"'),'tile '+i+' clickable');okk(H.ui().includes(T.CARS[i].n),'detail shows '+i);okk((H.ui().match(/class="ct on"/g)||[]).length===1,'exactly one selected')}
 // play every car on Monte (frost), a night stage and a morning stage

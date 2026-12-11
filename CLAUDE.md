@@ -41,7 +41,7 @@ shares this game's road generator and physics; it is not in this repo.)
 |---|---|
 | Canvas setup, `fit()` | top of script. Logical size `W=200,H=356`, scale `K=4` (backing store 800x1424). `ctx` is a `let` (sprite builder swaps it temporarily) |
 | Surfaces | `SURF` (gravel, asphalt, snow, mud): grip, turn, power, top-speed multipliers and palette |
-| Cars | `CARS` (index order), `ORDER` (order shown in the picker), `drawCar` (parametric top-down renderer) |
+| Cars | `CARS` (index order, stats only), `LOOK` (one look per car), `ORDER` (order shown in the picker), `drawCar` (top-down renderer) |
 | Track generation | `gen0` (seeded clothoid-like curvature, hairpin/90-degree events, scenery, patches), `ok` (no self-overlap), `gen` (retries up to 80 seeds) |
 | Stages and rallies | `RALLIES` (7 rally definitions; new ones are appended so best-time and ghost keys stay put), `stg(r,i)` builds stage `i` of rally `r`, `BENCH` (benchmark stage) |
 | Game flow | `home`, `carSel`, `rallySel`, `stageSel`, `champMenu`, `stageObj` (stage + weather roll), `startStage`, `results`, `champRes`, `benchRes`, `service`/`svc`, `quitTap` (MENU button), `ACT` (button dispatch table, every UI button maps to an `ACT` entry via `data-a`) |
@@ -134,21 +134,25 @@ must default them.
 
 ## Cars
 
-Each entry in `CARS` is data for `drawCar`; there are no sprites. Gameplay: `top, acc, grip, turn`. Look:
-`c` body, `s`/`s2` livery colours, `sty` livery id (a branch inside `drawCar`; ids 7-15 are current,
-0-5 older shared ones), `bw/bl` width/length, `tp tt nf ts fl` nose/tail shaping, `g {wf,wb,rb,re}` glass
-positions along the car (-1 nose .. 1 tail), `wt` wing type (0-6) with `ww` width, `wc` wing colour, `ec`
-endplate colour, `rc` roof badge colour, `quad` rectangular lamps, `sp` splitter, `hv` bonnet vents, `eng`
-engine cover, `fb`/`fc` flares. Drawing order matters: flare bulges must be drawn after `c.restore()` (drawn
-before the clip they clipped away the whole livery).
+Each entry in `CARS` holds gameplay stats only (`top, acc, grip, turn`, `note`); there are no sprites. The look of car
+`i` is `LOOK.D[i]`, attached as `m.lk` (and `bw`/`bl` are computed from it for the picker zoom and the night
+headlights). A look is flat vector data in game units, nose towards -y: `pr` body profile as `[y, half width]` pairs
+(flares, wedges and ducktails come from here), `L` half length, `yf`/`yr` axles (tyres sit just outside the
+profile; front ones turn with steering, drawing only), `c` body colour, `liv(c,p)` livery drawn clipped to the body,
+`top(c,p)` glass, vents, scoops, lamps, wings and tail lights (`tl()`, which lights up when braking), `hx` headlamp x.
+Helpers inside `LOOK`: `side` (a band following the body side), `glass`, `slats`, `wing`, `mir` (mirrored box).
+The set was redesigned from scratch after the real cars (not from the user's old reference drawings);
+`tools/mockup/cars2.js` renders the same looks side by side for tuning (keep the two in step if you change one).
+A see-through car (the time-trial ghost) is drawn whole into an offscreen canvas (`GC`) and then faded, so its
+layers don't show through each other.
 
 **Balance.** Cars are meant to be equally quick but different in feel. Rule of thumb used: rating =
 0.45*acc/130 + 0.30*turn/1.07 + 0.15*grip/0.95 + 0.10*top/270, aiming for about 0.985 each. This matched
 human lap times (the Pelias used to be about 10% quicker than the rest). Re-check by having a person run the
 benchmark with several cars; do not trust the bot for this.
 
-Car liveries follow reference drawings supplied by the user (blueprint-style top views). The Audace has a long
-nose (windshield about a third back), the Delta follows its Italian white/blue/red stripes, and so on.
+The old cars (before the redesign) followed reference drawings supplied by the user; they are in git history before
+the `LOOK` commit if ever wanted.
 
 ## Gotchas learned the hard way
 

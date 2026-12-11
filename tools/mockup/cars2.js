@@ -1,4 +1,6 @@
-// Clean-sheet redesign of the seven cars in the game's own flat vector style (test render, not used by the game).
+// Clean-sheet redesign of the seven cars in the game's own flat vector style. The game now uses these looks
+// (`LOOK` in index.html); this file renders them for tuning. Its top row
+// calls the game's drawCar, so it now matches the NEW row unless the two copies drift apart.
 // Shapes are inspired by the real Group B cars; liveries copy colour and stripe layout only, no marks or lettering.
 // Render: node tools/shot.js out.png "$(cat tools/mockup/cars2.js)" 1500 1250
 // Units are game units, nose towards -y. drawCar2(ctx,x,y,a,car,steer) uses the game's heading convention.
@@ -76,11 +78,11 @@ const cv=document.createElement('canvas');cv.width=1500;cv.height=1250;document.
 x.fillStyle='#1a1626';x.fillRect(0,0,1500,1250);const F='"Press Start 2P",monospace';function txt(s,px,py,sz,col){x.font=sz+'px '+F;x.fillStyle=col||'#f4ecd8';x.fillText(s,px,py)}
 const ORD=[0,1,2,4,5,6,3],CW=200,X0=60;
 txt('GROUP B RALLY - CAR REDESIGN, SAME VECTOR STYLE (TEST RENDER)',X0,44,16,'#ffb000');
-txt('NOW',X0,90,12,'#9a90b8');
+txt('IN GAME (drawCar)',X0,90,12,'#9a90b8');
 ORD.forEach((ci,k)=>{const cx=X0+k*CW+70;x.fillStyle='#3a3450';x.fillRect(cx-70,104,140,250);x.save();x.translate(cx,229);x.scale(7.5,7.5);drawCar(x,0,0,-Math.PI/2,CARS[ci],0,1,0,1);x.restore();txt(CARS[ci].n.split(' ')[0],cx-62,374,10)});
 txt('NEW',X0,420,12,'#9a90b8');
 CARS2.forEach((m,k)=>{const cx=X0+k*CW+70;x.fillStyle='#3a3450';x.fillRect(cx-70,434,140,250);x.save();x.translate(cx,559);x.scale(7.5,7.5);drawCar2(x,0,0,-Math.PI/2,m,0);x.restore();txt(m.n,cx-62,704,10)});
-txt('PHONE SIZE ON GRAVEL: NOW ABOVE, NEW BELOW',X0,750,12,'#9a90b8');
+txt('PHONE SIZE ON GRAVEL: IN GAME ABOVE, MOCK-UP BELOW',X0,750,12,'#9a90b8');
 x.fillStyle='#4c7d2c';x.fillRect(X0,764,1380,250);x.fillStyle='#b5905a';x.fillRect(X0,784,1380,210);
 ORD.forEach((ci,k)=>{const cx=X0+100+k*190;x.save();x.translate(cx,836);x.scale(4,4);drawCar(x,0,0,-Math.PI/2,CARS[ci],0,1,0,1);x.restore();x.save();x.translate(cx,944);x.scale(4,4);drawCar2(x,0,0,-Math.PI/2,CARS2[k],0);x.restore()});
 txt('NEW, SLIDING ON TARMAC (FRONT WHEELS STEERED)',X0,1060,12,'#9a90b8');
