@@ -23,7 +23,7 @@ shares this game's road generator and physics; it is not in this repo.)
   1. **Syntax and smoke:** `node tools/smoke.js` (exit code 1 on failure). It loads `index.html` through `tools/harness.js`
      (stubbed DOM and canvas), draws every car and plays four stage types per car. It has caught ReferenceErrors
      when helper functions were accidentally deleted.
-  2. **Logic checks:** `node tools/achievements.js`; `node tools/rivals.js` for AI win shares per rally and difficulty.
+  2. **Logic checks:** `node tools/achievements.js`; `node tools/flow.js` (menus, quitting, championship saves); `node tools/rivals.js` for AI win shares per rally and difficulty.
   3. **Visual check:** `node tools/shot.js out.png "<js snippet>" [w h]` injects a snippet after the game script and
      screenshots it in headless Chrome. This is how cars, patches and scenery were tuned. For a car close-up call
      `drawCar(ctx,0,0,-Math.PI/2,CARS[i],0,1,0,1)` on a scaled canvas (example in the script header).
@@ -42,7 +42,7 @@ shares this game's road generator and physics; it is not in this repo.)
 | Cars | `CARS` (index order), `ORDER` (order shown in the picker), `drawCar` (parametric top-down renderer) |
 | Track generation | `gen0` (seeded clothoid-like curvature, hairpin/90-degree events, scenery, patches), `ok` (no self-overlap), `gen` (retries up to 80 seeds) |
 | Stages and rallies | `RALLIES` (6 rally definitions), `stg(r,i)` builds stage `i` of rally `r`, `BENCH` (benchmark stage) |
-| Game flow | `home`, `carSel`, `rallySel`, `stageSel`, `startStage`, `results`, `champRes`, `benchRes`, `service`/`svc`, `ACT` (button dispatch table, every UI button maps to an `ACT` entry via `data-a`) |
+| Game flow | `home`, `carSel`, `rallySel`, `stageSel`, `champMenu`, `stageObj` (stage + weather roll), `startStage`, `results`, `champRes`, `benchRes`, `service`/`svc`, `quitTap` (MENU button), `ACT` (button dispatch table, every UI button maps to an `ACT` entry via `data-a`) |
 | Physics | `update(dt)` ("Model A", the only handling model) |
 | Rendering | `draw`, `drawObj`/`drawX` (scenery), `night`, `duskFx`, `morningFx`, `wxFx`, `frostFx`, `gantry`, `bandAt` |
 | Rivals and scoring | `RIV`, `rivT` (AI stage times), `DIFF`, `PTS`, `tbl`, `pos0` |
@@ -59,7 +59,8 @@ within 70 units of an earlier part of themselves (`ok`), hairpins and tight bend
 (default .2, snow on snow rallies), `hp` hairpin chance, `sq` 90-degree chance, `ks` curvature scale, `ww` road
 width scale, `pal` palette overrides, `dust` dust amount, `mist` AI mistake multiplier. Environment switches:
 `forest`, `dense`, `cabin`, `vill`, `vroof`, `rock`, `rail`, `sh`, `sav`, `acacia`, `huts`, `olive`, `wall`,
-`sea` (code kept, currently off everywhere), `wild`. Road patches: `ice`, `frost`, `loose`, `flood`.
+`wild`. Road patches: `ice`, `loose`, `flood`
+(`frost` is not a patch, only the frosted look of Monte Carlo's verges and scenery).
 `bare` removes all scenery (benchmark). `fl` is the flavour text shown in the picker.
 
 **Road patches** (`trk.patches`, kinds `k`): 0 puddle (rain only), 1 black ice (Monte Carlo), 2 loose gravel
@@ -67,37 +68,46 @@ width scale, `pal` palette overrides, `dust` dust amount, `mist` AI mistake mult
 heavy drag and spray when wet). Colours of kind 3 are derived from the road colour so it blends in. The HUD
 shows an ICE / LOOSE / WATER / WASH warning shortly before a patch.
 
-**Scenery** is `trk.sc`, a list of `{x,y,t,s,a,c}`. Types 11-16 were added later: olive tree, stone wall, sea,
-zebra, giraffe, antelope. Types `>=13` never collide; walls and olives collide with a small radius. Dense rallies
+**Scenery** is `trk.sc`, a list of `{x,y,t,s,a,c}`. Types 11-16 were added later: olive tree, stone wall, (13, the sea,
+was removed), zebra, giraffe, antelope. Types `>=13` never collide; walls and olives collide with a small radius. Dense rallies
 (Sweden, Finland) have about 12,000 objects; Greece about 1,500.
 
 **Performance (matters on phones).** Cacheable scenery types (`CR`) are pre-drawn once into small offscreen
 sprites (`SPR`, key = type|scale|variant, cleared by `buildGrid` on every `setStage`) and stamped with
 `drawImage`. A spatial grid (`buildGrid`/`nearIdx`, 64-unit cells) means the draw loop and the collision check
 only visit objects near the screen/car. Order of drawing is preserved by sorting indices. Anything that draws
-differently per frame (animals, sea, rotating buildings, walls) is not cached. If you add scenery that is
+differently per frame (animals, rotating buildings, walls) is not cached. If you add scenery that is
 drawn in `drawObj`, decide deliberately whether it joins `CR`.
 
 **Physics (Model A).** Forward speed `va` plus lateral velocity `lx,ly` with grip decay, slip-based rotation,
 auto-brake from a target speed that drops with steering angle, off-road penalties, rail/scenery hits, damage
 (engine/suspension/chassis) that reduces performance. Car stats `top, acc, grip, turn` feed in multiplied by
 the surface table. A second handling model ("B", wheels turning instead of the body rotating) was built and
-removed because it felt wrong; do not reintroduce it. Jumps were removed on request.
+removed because it felt wrong; do not reintroduce it. Jumps were removed on request (their airborne code too).
 
 **Damage and service.** Three bars (`dmg.e/s/c`). In rally and championship modes there is a service park
 between stages with 30 repair points (`DC` costs per point); full repair between championship events.
 
-**Modes.** `rally` (pick a rally, 5 stages, standings after each), `tt` (time trial with ghost replays stored
-per stage and car), `champ` (6 rallies in sequence, F1-style points `PTS`, saved after every stage),
-`bench` (see below).
+**Modes.** `rally` (pick a rally, 5 stages, standings after each; deliberately never saved, quitting loses it),
+`tt` (time trial with one ghost replay per stage, from the best run in any car), `champ` (6 rallies in sequence,
+F1-style points `PTS`, saved at every stage start and after every stage), `bench` (see below).
+
+**Championship flow and quitting.** CHAMPIONSHIP opens the season menu first: CONTINUE shows the rally, stage and
+the season's car and resumes with that car; NEW SEASON opens the car picker and erases the old season on NEXT.
+The MENU button sits top centre (out of the steering zones) and needs a second tap within 2.5 s (QUIT? /
+RETIRE?); during the FINISH pause it shows the result at once. Leaving a championship stage (two taps, or closing
+the app: the save is then in phase `run`) counts as a retirement: the slowest rival time +10%, damage kept. This
+closes the old "quit and replay a bad stage" loophole. `tools/flow.js` checks all of this.
 
 **Rivals (`rivT`).** Five named AI drivers (`RIV`: pace `s`, mistake chance `mp`). Stage time =
 `par * (s*difficulty + rallyForm + noise [+ mistake])`, where
 `par = len*10/150 * pf * surfaceFactor(asphalt 1.03, gravel 1.14, snow 1.21, mud 1.13) * night 1.06 * rain 1.02`.
 Rally form is a deterministic per-rally offset (from `G.fs` / `ch.fs`) so different rivals peak in different
-rallies. Mistakes cost 1.5-6.5%, with a rare 12% crash; `R.mist` scales the chance (Finland is 2x because
-the trees are unforgiving). Hard difficulty: rivals 3% faster, 40% fewer mistakes. Target spread (simulated):
-Laurent about 61% of stage wins, Virta 31%, Rossi 8%, the other two almost none; champion about 84/16.
+rallies. `hf` (Karlsson .06, Dupont .09) is the chance of a standout stage, 5-10% quicker, so the underdogs
+can win single stages. Mistakes cost 1.5-6.5%, with a rare 12% crash; `R.mist` scales the chance (Finland is 2x because
+the trees are unforgiving). Hard difficulty: rivals 3% faster, 40% fewer mistakes. Target spread (simulated, last line of
+`tools/rivals.js`): Laurent about 49% of stage wins, Virta 30%, Rossi 14%, Karlsson 5%, Dupont 2%; rally wins
+about 57/31/10/1.5/0.2; champion about 80/19.
 Change pecking order or randomness with `RIV` and the constants in `rivT`, and re-run a simulation.
 
 **Benchmark.** A short grass-only gravel course (`BENCH`, fixed seed 4242, about 25 s). Result screen shows
@@ -108,8 +118,8 @@ your position. Use it to calibrate: a perfect run should land roughly between 1s
 win every stage of every rally in a championship (`ch.sw`), win a championship with every car (`AC.cc`), finish
 a stage without damage (`dm0` is damage at stage start). Hooks are in `results`, `champRes`.
 
-**Persistence (`localStorage`).** `gbr5` best times (`rally*5+stage`), `gbrg5<k>` ghosts, `gbrch` saved season,
-`gbrbench` best benchmark time, `gbrd` difficulty, `gbra` achievements. `gbr2`/`gbrg2` are legacy. Always wrap
+**Persistence (`localStorage`).** `gbr5` best times (`rally*5+stage`), `gbrg5<k>` ghosts, `gbrch` saved season (phase `start`, `run` or `svc`),
+`gbrbench` best benchmark time, `gbrd` difficulty, `gbra` achievements. `gbr2`/`gbrg2` are legacy (no longer read or written). Always wrap
 storage in try/catch; it can be unavailable. Old saved seasons may lack newer fields (`fs`, `rw`, `sw`): code
 must default them.
 
@@ -161,4 +171,4 @@ nose (windshield about a third back), the Delta follows its Italian white/blue/r
   so the game stays one file, with the procedural cars as fallback.
 - Next performance steps if Finland/Sweden still stutter: thin hidden forest objects, pool dust particles.
 - Possible loose ends: tune Kenya rain chance or add a guaranteed flash-flood stage; maybe re-add the Greek
-  coast in a different style; Pelias colours vs the Audace were once too similar (now resolved).
+  coast in a different style (the old sea code is in git history before commit b4ff2e4); Pelias colours vs the Audace were once too similar (now resolved).
