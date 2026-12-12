@@ -185,7 +185,7 @@ function gen(st){for(let a=0;a<80;a++){const g=gen0(st,st.seed+a*101);if(ok(g.p)
 const G={mode:'rally',ral:0,car:0,stage:0};let hitT=0,pullDir=1,dk='';const dmg={e:0,s:0,c:0};let ghost=null,rec=[],gAcc=0,gi=0;const GH={},camv={x:0,y:0};let ST,S,trk,C,car,idx,t,cd,state='menu',goT=0,fin=0,shown=0,parts=[],marks=[],at=0,att=0,note='';
 let bests={};try{bests=JSON.parse(localStorage.getItem('gbr5')||'{}')}catch(e){}
 const fmt=t=>{const m=t/60|0,s=t%60;return m+':'+(s<10?'0':'')+s.toFixed(2)};
-function setStage(st){ST=st;S=Object.assign({},SURF[ST.s],ST.R&&ST.R.pal||{});if(ST.wx){S.grip*=.88;S.top*=.98;if(ST.s!=='snow'){const f=(c,k)=>'#'+[1,3,5].map(j=>Math.round(parseInt(c.substr(j,2),16)*k).toString(16).padStart(2,'0')).join('');S.rd=f(S.rd,.75);S.ed=f(S.ed,.75);S.gr=f(S.gr,.85);S.g2=f(S.g2,.85)}}trk=gen(ST);buildGrid()}
+function setStage(st){ST=st;fogD=-1;S=Object.assign({},SURF[ST.s],ST.R&&ST.R.pal||{});if(ST.wx){S.grip*=.88;S.top*=.98;if(ST.s!=='snow'){const f=(c,k)=>'#'+[1,3,5].map(j=>Math.round(parseInt(c.substr(j,2),16)*k).toString(16).padStart(2,'0')).join('');S.rd=f(S.rd,.75);S.ed=f(S.ed,.75);S.gr=f(S.gr,.85);S.g2=f(S.g2,.85)}}trk=gen(ST);buildGrid()}
 function ui(h){const u=$('#ui');if(h==null){u.style.display='none';$('#hud').style.display='block'}else{u.innerHTML=h;u.style.display='flex';$('#hud').style.display='none'}}
 const B=(a,v,txt,sm,on)=>`<button class="b${on?' on':''}" data-a="${a}" data-v="${v}">${txt}${sm?`<small>${sm}</small>`:''}</button>`;
 function home(){state='menu';ghost=null;att=(att+1)%6;setStage(stg(att,0));at=0;car={x:0,y:0,a:0,vx:0,vy:0,steer:0};
@@ -197,10 +197,10 @@ ui(`<h2>CHOOSE CAR</h2><div class="cg">`+ORDER.map(i=>`<button class="ct${i==G.c
 document.querySelectorAll('#ui canvas[data-i]').forEach(cn=>{const k=cn.getContext('2d');k.scale(6,6);k.fillStyle='#1c1630';k.fillRect(0,0,36,42);k.fillStyle='#2c2646';k.fillRect(5,0,26,42);k.fillStyle='rgba(255,255,255,.12)';for(let yy=2;yy<42;yy+=8)k.fillRect(17.6,yy,.8,4);{const m=CARS[+cn.dataset.i],z=Math.min(1.3,19.5/(m.bl/2+3.2));k.translate(18,21);k.scale(z,z)}drawCar(k,0,0,-Math.PI/2,CARS[+cn.dataset.i],0,1,0,1)})}
 function stageSel(){ui(`<h2>CHOOSE STAGE</h2>`+[0,1,2,3,4].map(i=>B('stage',i,RALLIES[G.ral].n+' SS'+(i+1),SURF[RALLIES[G.ral].s].n+(bests[G.ral*5+i]?'  BEST '+fmt(bests[G.ral*5+i]):''))).join('')+B('home',0,'BACK'))}
 let dm0=0;
-function stageObj(i){const so=G.mode==='bench'?{n:'BENCHMARK',s:'gravel',seed:BENCH.seed,len:BENCH.len,R:BENCH,night:0,morning:0,dusk:0}:stg(G.ral,i);so.wx=G.mode==='tt'||G.mode==='bench'?0:(Math.random()<(so.R.wx==null?.2:so.R.wx)?1:0);return so}
+function stageObj(i){const so=G.mode==='bench'?{n:'BENCHMARK',s:'gravel',seed:BENCH.seed,len:BENCH.len,R:BENCH,night:0,morning:0,dusk:0}:stg(G.ral,i);so.wx=G.mode==='tt'||G.mode==='bench'?0:(Math.random()<(so.R.wx==null?.2:so.R.wx)?1:0);so.fog=G.mode==='tt'||G.mode==='bench'?0:(Math.random()<(so.R.fg==null?.12:so.R.fg)?1:0);so.fd=.6+Math.random()*.4;return so}
 function startStage(i){if(i===0&&G.mode!=='champ')G.fs=Math.random()*1e9|0;dm0=dmg.e+dmg.s+dmg.c;G.stage=i;if(G.mode==='champ')saveCh(G.ch,'run');setStage(stageObj(i));qArm=0;$('#quit').textContent='MENU';pullDir=Math.random()<.5?-1:1;hitT=0;dk='';hudDm();$('#big').textContent='';C=CARS[G.car];const p=trk.p[trk.s-1];
 car={x:p.x,y:p.y,a:p.h,vx:0,vy:0,steer:0};idx=trk.s-1;t=0;cd=3.4;goT=0;fin=0;shown=0;state='count';parts=[];marks=[];ui(null);rec=[];gAcc=0;gi=0;ghost=null;if(G.mode==='tt'){try{ghost=JSON.parse(localStorage.getItem('gbrg5'+(G.ral*5+i)))}catch(e){}ghost=ghost||GH[G.ral*5+i]||null}
-$('#hint').textContent=C.n+(ST.wx?(ST.s==='snow'?'\n\nSNOWFALL':'\n\nRAIN'):'')+'\n\nTAP LEFT / RIGHT\nTO STEER';$('#hint').style.whiteSpace='pre-line'}
+$('#hint').textContent=C.n+(ST.wx||ST.fog?'\n\n'+[ST.wx?(ST.s==='snow'?'SNOWFALL':'RAIN'):'',ST.fog?'FOG':''].filter(x=>x).join(' + '):'')+'\n\nTAP LEFT / RIGHT\nTO STEER';$('#hint').style.whiteSpace='pre-line'}
 const RIV=[{n:'M. LAURENT',s:1,mp:.2},{n:'T. VIRTA',s:1.012,mp:.22},{n:'S. ROSSI',s:1.03,mp:.24},{n:'A. KARLSSON',s:1.06,mp:.26,hf:.06},{n:'J. DUPONT',s:1.09,mp:.28,hf:.09}];
 const PTS=[25,18,15,12,10,8],DN={e:'ENGINE',s:'SUSPENSION',c:'CHASSIS'},DC={e:6,s:4,c:3};
 function resetDmg(){dmg.e=dmg.s=dmg.c=0}
@@ -212,7 +212,7 @@ function champStart(){G.ch={fs:Math.random()*1e9|0,ev:0,ss:0,pts:[0,0,0,0,0,0],e
 function champStage(){G.mode='champ';G.ral=G.ch.ev;startStage(G.ch.ss)}
 function champNext(){const c=G.ch;if(c.ss<4)c.ss++;else{c.ev++;c.ss=0;c.et=[0,0,0,0,0,0];resetDmg()}champStage()}
 const DIFF={normal:{k:1,m:1},hard:{k:.97,m:.6}};let diff='normal';try{if(localStorage.getItem('gbrd')==='hard')diff='hard'}catch(e){}
-function rivT(){const par=ST.len*10/150*ST.R.pf*(ST.night?1.06:1)*({asphalt:1.03,gravel:1.14,snow:1.21,mud:1.13}[ST.s]||1.1)*(ST.wx?1.02:1);const D=DIFF[diff],sd=G.mode==='champ'&&G.ch?(G.ch.fs||0)+G.ch.ev*97:(G.fs||0)+G.ral*97,nz=(a,b)=>{let q=-1.5;for(let k=0;k<3;k++){const h=Math.sin(a*(k+1)*12.9898+b*78.233+k*3.7)*43758.5453;q+=h-Math.floor(h)}return q};
+function rivT(){const par=ST.len*10/150*ST.R.pf*(ST.night?1.06:1)*({asphalt:1.03,gravel:1.14,snow:1.21,mud:1.13}[ST.s]||1.1)*(ST.wx?1.02:1)*(ST.fog?1.02:1);const D=DIFF[diff],sd=G.mode==='champ'&&G.ch?(G.ch.fs||0)+G.ch.ev*97:(G.fs||0)+G.ral*97,nz=(a,b)=>{let q=-1.5;for(let k=0;k<3;k++){const h=Math.sin(a*(k+1)*12.9898+b*78.233+k*3.7)*43758.5453;q+=h-Math.floor(h)}return q};
 return RIV.map((r,i)=>{let f=r.s*D.k+nz(sd,i+1)*.04+(Math.random()+Math.random()+Math.random()-1.5)*.032;if(r.hf&&Math.random()<r.hf)f-=.05+Math.random()*.05;if(Math.random()<Math.min(.7,r.mp*D.m*(ST.R.mist||1)))f+=.015+Math.random()*.05;else if(Math.random()<.015)f+=.12;return par*f})}
 function tbl(a){const rows=a.map((x,i)=>({n:i?RIV[i-1].n:'YOU',t:x,i})).sort((u,v)=>u.t-v.t);return rows.map((r,k)=>{const nm=(r.n+'            ').slice(0,11).replace(/ /g,'&nbsp;'),g=k?'&nbsp;+'+(r.t-rows[0].t).toFixed(1):'',l=(k+1)+'.&nbsp;'+nm+fmt(r.t)+g;return r.i===0?'<span style="color:var(--acc)">'+l+'</span>':l}).join('<br>')}
 function pos0(a){return a.map((x,i)=>({t:x,i})).sort((u,v)=>u.t-v.t).findIndex(r=>r.i===0)+1}
@@ -228,20 +228,20 @@ if(G.mode==='rally'){const sT=[t,...rivT()];sT.forEach((x,i)=>G.rt[i]+=x);if(G.s
 h+=G.stage<4?B('service','nextss','SERVICE PARK','Repair before the next stage'):`<h2>RALLY P${pos0(G.rt)}</h2><p>TOTAL ${fmt(G.rt[0])}</p>`;return ui(h+B('home',0,'MENU'))}
 results0()}
 const RALLIES=[
-{n:'RALLY SWEDEN',s:'snow',seed:301,len:780,pf:1.12,forest:.18,cabin:1,dense:1,fl:'Snow. Dense forest. Red cabins.'},
-{n:'RALLY UK',s:'mud',seed:411,len:740,pf:1.18,wx:.4,sq:.05,vill:1,vroof:1,fl:'Mud. Slippery. Slow and heavy.'},
-{n:'RALLY MONTE CARLO',s:'asphalt',seed:521,len:820,pf:.98,hp:.14,sq:.06,ks:1.05,rock:1,rail:1,ice:1,frost:1,pal:{gr:'#7d8470',g2:'#6c7360'},fl:'Tarmac. Hairpins. Ice and frost.'},
-{n:'RALLY GREECE',s:'gravel',seed:631,len:800,pf:1.05,hp:.05,sq:.07,ks:1.35,dust:2.2,wx:.1,sh:1,vill:1,vroof:0,olive:1,wall:1,loose:1,pal:{gr:'#b8a77c',g2:'#a69568',rd:'#dcc9a0',r2:'#c9b388',ed:'#a89272',du:'#eadfc0'},fl:'Gravel. Twisty. Dry and dusty. Villages.'},
-{n:'RALLY FINLAND',s:'gravel',seed:741,len:880,pf:.92,hp:0,sq:0,ks:.6,ww:.85,dense:1,mist:2,fl:'Gravel. Flat out. Stay on the road.'},
-{n:'RALLY KENYA',s:'gravel',seed:851,len:860,pf:1.04,hp:.02,sq:.04,ks:1.1,dust:3.2,wx:.1,sav:1,flood:1,wild:1,forest:-.35,acacia:1,huts:1,pal:{gr:'#b99a5c',g2:'#a58850',rd:'#c8693a',r2:'#b65a30',ed:'#8c4a27',du:'#d9865a'},fl:'Red earth. Acacias. Huts. Dust.'},
-{n:'RALLY PORTUGAL',s:'gravel',seed:961,len:820,pf:1.07,hp:.06,sq:.06,ks:1.25,ww:.92,dust:1.8,wx:.25,forest:.08,euc:1,vill:1,vroof:0,crowd:1,pal:{gr:'#7f8a52',g2:'#6f7946',rd:'#c2a57c',r2:'#b0936a',ed:'#86704e',du:'#dcc8a2'},fl:'Gravel. Eucalyptus. Crowds on the road.'}];
+{n:'RALLY SWEDEN',fg:.15,s:'snow',seed:301,len:780,pf:1.12,forest:.18,cabin:1,dense:1,fl:'Snow. Dense forest. Red cabins.'},
+{n:'RALLY UK',fg:.35,s:'mud',seed:411,len:740,pf:1.18,wx:.4,sq:.05,vill:1,vroof:1,fl:'Mud. Slippery. Slow and heavy.'},
+{n:'RALLY MONTE CARLO',fg:.3,s:'asphalt',seed:521,len:820,pf:.98,hp:.14,sq:.06,ks:1.05,rock:1,rail:1,ice:1,frost:1,pal:{gr:'#7d8470',g2:'#6c7360'},fl:'Tarmac. Hairpins. Ice and frost.'},
+{n:'RALLY GREECE',fg:.05,s:'gravel',seed:631,len:800,pf:1.05,hp:.05,sq:.07,ks:1.35,dust:2.2,wx:.1,sh:1,vill:1,vroof:0,olive:1,wall:1,loose:1,pal:{gr:'#b8a77c',g2:'#a69568',rd:'#dcc9a0',r2:'#c9b388',ed:'#a89272',du:'#eadfc0'},fl:'Gravel. Twisty. Dry and dusty. Villages.'},
+{n:'RALLY FINLAND',fg:.2,s:'gravel',seed:741,len:880,pf:.92,hp:0,sq:0,ks:.6,ww:.85,dense:1,mist:2,fl:'Gravel. Flat out. Stay on the road.'},
+{n:'RALLY KENYA',fg:.05,s:'gravel',seed:851,len:860,pf:1.04,hp:.02,sq:.04,ks:1.1,dust:3.2,wx:.1,sav:1,flood:1,wild:1,forest:-.35,acacia:1,huts:1,pal:{gr:'#b99a5c',g2:'#a58850',rd:'#c8693a',r2:'#b65a30',ed:'#8c4a27',du:'#d9865a'},fl:'Red earth. Acacias. Huts. Dust.'},
+{n:'RALLY PORTUGAL',fg:.3,s:'gravel',seed:961,len:820,pf:1.07,hp:.06,sq:.06,ks:1.25,ww:.92,dust:1.8,wx:.25,forest:.08,euc:1,vill:1,vroof:0,crowd:1,pal:{gr:'#7f8a52',g2:'#6f7946',rd:'#c2a57c',r2:'#b0936a',ed:'#86704e',du:'#dcc8a2'},fl:'Gravel. Eucalyptus. Crowds on the road.'}];
 const ACH=[['rw','FIRST VICTORY','Win a rally'],['champ','CHAMPION','Win the championship'],['sweep','CLEAN SWEEP','Win every rally in a championship'],['slam','PERFECT SEASON','Win every stage of every rally in a championship'],['allcars','GARAGE LEGEND','Win a championship in each car'],['clean','UNTOUCHED','Complete a stage with no damage']];
 let AC={u:{},cc:[]},tN=0;try{AC=Object.assign(AC,JSON.parse(localStorage.getItem('gbra')||'{}'))}catch(e){}
 function acSave(){try{localStorage.setItem('gbra',JSON.stringify(AC))}catch(e){}}
 function toast(h){try{const e=document.createElement('div'),k=tN++;e.style.cssText='position:fixed;top:'+(12+k*66)+'px;left:50%;transform:translateX(-50%);z-index:50;background:#2a2040;border:3px solid #ffb000;color:#f4ecd8;padding:10px 14px;font:10px "Press Start 2P",monospace;text-align:center;pointer-events:none;line-height:1.6;white-space:nowrap';e.innerHTML=h;document.body.appendChild(e);setTimeout(()=>{e.remove();tN--},3800)}catch(x){}}
 function unlock(id){if(AC.u[id])return;AC.u[id]=1;acSave();toast('ACHIEVEMENT UNLOCKED<br>'+ACH.find(a=>a[0]===id)[1])}
 function achScreen(){const n=ACH.filter(a=>AC.u[a[0]]).length;ui(`<h2>ACHIEVEMENTS</h2><p>${n} / ${ACH.length} UNLOCKED</p>`+ACH.map(a=>`<p style="text-align:left;${AC.u[a[0]]?'':'opacity:.55'}">[${AC.u[a[0]]?'X':' '}] ${a[1]}<br>${a[2]}${a[0]==='allcars'?' ('+AC.cc.length+'/'+CARS.length+')':''}</p>`).join('')+B('home',0,'BACK'))}
-const BENCH={n:'BENCHMARK',s:'gravel',seed:4242,len:340,pf:1.05,hp:.04,sq:.08,ks:1.35,wx:0,bare:1,pal:{gr:'#4f8a3a',g2:'#477d34'}};
+const BENCH={n:'BENCHMARK',fg:0,s:'gravel',seed:4242,len:340,pf:1.05,hp:.04,sq:.08,ks:1.35,wx:0,bare:1,pal:{gr:'#4f8a3a',g2:'#477d34'}};
 function benchRes(){const par=(ST.len-42)*1.055*10/150*ST.R.pf*1.14,sT=[t,...RIV.map(r=>par*r.s*DIFF[diff].k)];let bb=0;try{bb=+localStorage.getItem('gbrbench')||0}catch(e){}const nb=!bb||t<bb;if(nb)try{localStorage.setItem('gbrbench',t)}catch(e){}
 ui(`<h2>BENCHMARK</h2><p>YOUR TIME ${fmt(t)} - P${pos0(sT)}</p><p>${tbl(sT)}</p><p>BEST ${fmt(nb?t:bb)}${nb?'  NEW':''}</p>`+B('retry',0,'RETRY')+B('home',0,'MENU'))}
 function stg(r,i){const R=RALLIES[r];return{n:R.n+' SS'+(i+1)+(i==3?' NIGHT':i==0?' MORNING':i==2?' EVENING':' DAY'),s:R.s,seed:R.seed+i*53,len:R.len+i*30,R,night:i==3,morning:i==0,dusk:i==2}}
@@ -334,7 +334,7 @@ if(state!=='menu'){bandAt(trk.p[trk.s],ox,oy);bandAt(trk.p[trk.f],ox,oy)}
 FLS.length=0;for(const ii of nearIdx(-ox-14,-oy-14,W-ox+14,H-oy+14)){const o=trk.sc[ii],x=o.x+ox,y=o.y+oy;if(x<-12||x>W+12||y<-12||y>H+12)continue;drawObj(o,x,y)}
 for(const p of parts){const u=p.l/p.m;ctx.globalAlpha=u*.6;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x+ox,p.y+oy,p.s*(1+(1-u)*1.8),0,7);ctx.fill()}ctx.globalAlpha=1;
 if(ghost&&state!=='menu'){const s=ghost.s,f=Math.min(s.length-1,t/.05),i0=f|0,g0=s[i0],g1=s[Math.min(s.length-1,i0+1)],u=f-i0;drawCar(ctx,g0[0]+(g1[0]-g0[0])*u+ox,g0[1]+(g1[1]-g0[1])*u+oy,g0[2]+(g1[2]-g0[2])*u,CARS[ghost.car],0,.45)}
-drawCar(ctx,car.x+ox,car.y+oy,car.a,C,car.br,1,car.sa||0);if(ST.wx&&state!=='menu')wxFx();if(ST.night&&state!=='menu')night(ox,oy);else if(ST.morning&&state!=='menu')morningFx(ox,oy);else if(ST.dusk&&state!=='menu')duskFx(ox,oy);flashes();if(state!=='menu'){gantry(trk.p[trk.s],0,ox,oy);gantry(trk.p[trk.f],1,ox,oy)}}
+drawCar(ctx,car.x+ox,car.y+oy,car.a,C,car.br,1,car.sa||0);if(ST.wx&&state!=='menu')wxFx();if(ST.fog&&state!=='menu')fogFx(ox,oy);if(ST.night&&state!=='menu'){night(ox,oy);if(ST.fog)fogGlow(ox,oy)}else if(ST.morning&&state!=='menu')morningFx(ox,oy);else if(ST.dusk&&state!=='menu')duskFx(ox,oy);flashes();if(state!=='menu'){gantry(trk.p[trk.s],0,ox,oy);gantry(trk.p[trk.f],1,ox,oy)}}
 const nc=document.createElement('canvas');nc.width=W*2;nc.height=H*2;const nx=nc.getContext('2d');
 function night(ox,oy,da,col){nx.setTransform(2,0,0,2,0,0);nx.globalCompositeOperation='source-over';nx.clearRect(0,0,W,H);nx.fillStyle=da?(col||'rgba(52,22,50,')+da+')':'rgba(5,9,26,.84)';nx.fillRect(0,0,W,H);nx.globalCompositeOperation='destination-out';
 const cx=car.x+ox,cy=car.y+oy,a=car.a,ca=Math.cos(a),sa=Math.sin(a),fw=C.bl/2+.6,hx=hlx(C);
@@ -348,6 +348,17 @@ function duskFx(ox,oy){ctx.save();ctx.globalCompositeOperation='multiply';ctx.fi
 ctx.globalCompositeOperation='lighter';let g=ctx.createLinearGradient(0,H*.3,W*.9,0);g.addColorStop(0,'rgba(255,110,50,.3)');g.addColorStop(1,'rgba(255,110,50,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
 ctx.globalCompositeOperation='source-over';g=ctx.createLinearGradient(0,0,0,H*.65);g.addColorStop(0,'rgba(70,30,110,.03)');g.addColorStop(1,'rgba(70,30,110,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore();night(ox,oy,.001)}
 let FD=.016;const drops=[];for(let i=0;i<150;i++)drops.push({x:Math.random()*W,y:Math.random()*H,v:.7+Math.random()*.6});
+/* Fog (from Touge's fogLayer): a layer over everything, clear in a pocket around and ahead of the car that shrinks
+   where the fog is thick; banks fixed to the world drift across the road. ST.fd is the stage's density, varied along it. */
+var fogD=-1;const fogH=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5;return v-Math.floor(v)};
+function fogCol(){return ST.night?'150,160,170':ST.s==='snow'?'236,240,244':ST.dusk?'214,196,200':ST.morning?'232,228,218':'218,222,224'}
+function fogFx(ox,oy){const fd=Math.max(.35,Math.min(1,ST.fd*(.82+.25*Math.sin(idx*.021+ST.seed)))),cl='rgba('+fogCol()+',';fogD=fogD<0?fd:fogD+(fd-fogD)*.01;const D=fogD;
+const ca=Math.cos(car.a),sa=Math.sin(car.a),cx=car.x+ox+ca*24,cy=car.y+oy+sa*24,r0=26+(1-D)*40,r1=r0+55+(1-D)*75,A=.6+.32*D;
+const g=ctx.createRadialGradient(cx,cy,r0,cx,cy,r1);g.addColorStop(0,cl+'0)');g.addColorStop(.55,cl+(A*.55)+')');g.addColorStop(1,cl+A+')');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+const tm=performance.now()/1000,x0=-ox,y0=-oy;for(let gx=Math.floor(x0/90)-1;gx<=Math.floor((x0+W)/90)+1;gx++)for(let gy=Math.floor(y0/90)-1;gy<=Math.floor((y0+H)/90)+1;gy++){const h=fogH(gx,gy+50);if(h>.45)continue;
+const x=gx*90+ox+fogH(gx,gy+7)*90+Math.sin(tm*.15+h*9)*20,y=gy*90+oy+fogH(gx,gy+9)*90,r=40+h*80,al=.1+.22*D,p=ctx.createRadialGradient(x,y,1,x,y,r);p.addColorStop(0,cl+al+')');p.addColorStop(.55,cl+al*.55+')');p.addColorStop(1,cl+'0)');ctx.fillStyle=p;ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill()}}
+function fogGlow(ox,oy){const a=car.a,fw=C.bl/2+.6,x=car.x+ox+Math.cos(a)*fw,y=car.y+oy+Math.sin(a)*fw,g=ctx.createRadialGradient(x,y,2,x,y,90);g.addColorStop(0,'rgba(225,232,236,.16)');g.addColorStop(.6,'rgba(225,232,236,.1)');g.addColorStop(1,'rgba(225,232,236,0)');
+ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,90,a-.5,a+.5);ctx.closePath();ctx.fill();ctx.restore()}
 function wxFx(){const sn=ST.s==='snow';ctx.save();
 if(!sn){ctx.globalCompositeOperation='multiply';ctx.fillStyle='rgb(214,222,232)';ctx.fillRect(0,0,W,H);ctx.globalCompositeOperation='source-over';ctx.strokeStyle='rgba(205,220,240,.5)';ctx.lineWidth=.6;ctx.beginPath();
 for(const d of drops){d.y+=380*d.v*FD;d.x-=55*d.v*FD;if(d.y>H){d.y-=H+10;d.x=Math.random()*(W+40)}if(d.x<-10)d.x+=W+20;ctx.moveTo(d.x,d.y);ctx.lineTo(d.x+1.6*d.v,d.y-9*d.v)}ctx.stroke()}

@@ -46,7 +46,7 @@ shares this game's road generator and physics; it is not in this repo.)
 | Stages and rallies | `RALLIES` (7 rally definitions; new ones are appended so best-time and ghost keys stay put), `stg(r,i)` builds stage `i` of rally `r`, `BENCH` (benchmark stage) |
 | Game flow | `home`, `carSel`, `rallySel`, `stageSel`, `champMenu`, `stageObj` (stage + weather roll), `startStage`, `results`, `champRes`, `benchRes`, `service`/`svc`, `quitTap` (MENU button), `ACT` (button dispatch table, every UI button maps to an `ACT` entry via `data-a`) |
 | Physics | `update(dt)` ("Model A", the only handling model) |
-| Rendering | `draw`, `drawObj`/`drawX` (scenery), `night`, `duskFx`, `morningFx`, `wxFx`, `frostFx`, `gantry`, `bandAt` |
+| Rendering | `draw`, `drawObj`/`drawX` (scenery), `night`, `duskFx`, `morningFx`, `wxFx`, `fogFx`/`fogGlow`, `frostFx`, `gantry`, `bandAt` |
 | Rivals and scoring | `RIV`, `rivT` (AI stage times), `DIFF`, `PTS`, `tbl`, `pos0` |
 | Achievements | `ACH`, `AC`, `unlock`, `toast`, `achScreen` |
 
@@ -58,12 +58,18 @@ One track index is about 10 world units. Start is at index 16, finish at `length
 within 70 units of an earlier part of themselves (`ok`), hairpins and tight bends are what made this fiddly.
 
 **Rally parameters (`RALLIES`).** `s` surface, `seed`, `len`, `pf` pace factor (AI speed), `wx` rain chance
-(default .2, snow on snow rallies), `hp` hairpin chance, `sq` 90-degree chance, `ks` curvature scale, `ww` road
+(default .2, snow on snow rallies), `fg` fog chance (default .12; rolled separately from rain, so both can happen), `hp` hairpin chance, `sq` 90-degree chance, `ks` curvature scale, `ww` road
 width scale, `pal` palette overrides, `dust` dust amount, `mist` AI mistake multiplier. Environment switches:
 `forest`, `dense`, `cabin`, `vill`, `vroof`, `rock`, `rail`, `sh`, `sav`, `acacia`, `huts`, `olive`, `wall`,
 `wild`, `euc` (eucalyptus replaces most forest trees, same rng calls), `crowd` (reacting spectator groups, own rng). Road patches: `ice`, `loose`, `flood`
 (`frost` is not a patch, only the frosted look of Monte Carlo's verges and scenery).
 `bare` removes all scenery (benchmark). `fl` is the flavour text shown in the picker.
+
+**Fog** (ported from Touge's `fogLayer`): `stageObj` rolls `so.fog` against `R.fg` (never in time trial or benchmark) and a
+density `so.fd` (.6-1) that also varies along the stage. `fogFx` draws a layer that is clear in a pocket around and ahead
+of the car, plus world-fixed banks drifting across the road; it is drawn before the night mask, so at night the headlights
+light the fog, and `fogGlow` adds the scatter. Visual only (no grip change); rival par x1.02 as for rain. Chances: Sweden .15,
+UK .35, Monte Carlo .3, Greece .05, Finland .2, Kenya .05, Portugal .3. The start hint says FOG (or RAIN + FOG).
 
 **Road patches** (`trk.patches`, kinds `k`): 0 puddle (rain only), 1 black ice (Monte Carlo), 2 loose gravel
 (Greece: outside of corners, grip x0.42), 3 flood crossing (Kenya: muddy water in rain, dry wash otherwise,
