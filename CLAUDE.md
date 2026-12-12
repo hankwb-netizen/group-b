@@ -74,7 +74,7 @@ shows an ICE / LOOSE / WATER / WASH warning shortly before a patch.
 was removed), zebra, giraffe, antelope, 17 eucalyptus (cached in `CR`, collides like a narrow tree), 18 crowd group
 (Portugal: `n` people, `c` side of the road, `v` look seed; drawn by `crowd()`, not cached, never collides; people
 step back and jump as the car nears, umbrellas in rain, camera flashes at night via `FLS`/`flashes()` after the night
-mask). Type 4 is the older static spectator cluster used on every rally. Types `>=13` other than 17 never collide;
+mask). Every rally's roadside spectators are now type 18 groups too (placed where the old static type 4 clusters were, same rng calls so the rest of the scenery is unchanged; Portugal adds its own extra groups at corners). Type 4 drawing code is still there but nothing places it. Types `>=13` other than 17 never collide;
 walls and olives collide with a small radius. Dense rallies
 (Sweden, Finland) have about 12,000 objects; Greece about 1,500.
 
